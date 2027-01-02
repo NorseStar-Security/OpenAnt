@@ -64,11 +64,18 @@ _MARKER_ROOM = 160
 # marker are then the two characters backslash and n). Never an open-ended span:
 # an unbounded pattern over a single-line serialization matched the whole line
 # and the "capped" text grew past its input (the r1 catch).
+# A notice the assembler appended always starts a line - raw (after a real newline) or
+# JSON-escaped (after the two characters backslash and n): both forms the caps carry.
+# #959 (merge of #974 and #980): a notice-shaped span INSIDE a scanned line (a string
+# literal) is forged text the neutralizer does not line-match; requiring the line start
+# keeps the cap from carrying it as if it were the assembler's own notice.
+_NOTICE_START = r"(?:^|(?<=\n)|(?<=\\n))"
 _DISCLOSURE_LINE_RE = re.compile(
+    _NOTICE_START +
     r"\.\.\. \[enhanced code truncated at [0-9]{1,10} chars: "
     r"(?:[0-9]{1,10} dependency parts?\(s\)? omitted|the primary code was truncated) \(#721\)\]"
 )
-_SECTION_MARKER_RE = re.compile(r"\.\.\. \[section truncated at [0-9]{1,10} chars \(#731\)\]")
+_SECTION_MARKER_RE = re.compile(_NOTICE_START + r"\.\.\. \[section truncated at [0-9]{1,10} chars \(#731\)\]")
 # what may follow a real notice at the tail of a text: whitespace (raw) or the
 # JSON closers of the serialized result (the escaped form) - nothing else
 _TAIL_CLOSERS = re.compile(r'''[\s"\\n\}\]\}]*$''')
